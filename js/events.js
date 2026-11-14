@@ -95,6 +95,9 @@ const ACTIONS = {
   // the Book's content; no repaint, so a running drill stays mounted.
   'read-run': (d, el) => { openReader(el.textContent, el); },
   'close-reader': () => closeReader(),
+  // Try again on a failed load. A reload, not a repaint: a Book module whose
+  // import failed stays failed in this page's module map.
+  reload: () => { location.reload(); },
 };
 
 /**

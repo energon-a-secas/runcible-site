@@ -92,7 +92,21 @@ export function chapterPosition(book, chapterId) {
   return { at: ids.indexOf(chapterId) + 1, total: ids.length };
 }
 
-export function errorBlock(message, detail) {
+/**
+ * A view that failed. An authoring error (a Book or chapter that is not there)
+ * names the file. A request that may work a moment later (`retry`, set by
+ * js/books.js) says so in plain words and offers Try again, which reloads:
+ * one 503 used to leave a reader with a status code and no way on. The boot
+ * guard in index.html draws the same block when the app's own modules fail.
+ */
+export function errorBlock(message, detail, retry = false) {
+  if (retry) {
+    return h('section', { class: 'rn-error', role: 'alert' }, [
+      h('h2', { class: 'rn-title' }, ui('loadFailed')),
+      h('p', { class: 'rn-lead' }, ui('loadRetry')),
+      action(ui('tryAgain'), 'reload', {}, 'btn btn--primary'),
+    ]);
+  }
   return h('section', { class: 'rn-error' }, [
     h('h2', { class: 'rn-title' }, ui('loadFailed')),
     h('p', { class: 'rn-lead' }, message),

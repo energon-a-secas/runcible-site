@@ -298,6 +298,16 @@ joins any further segments into the chapter id, so `#/b/japanese/../etc` is an
 unknown chapter, not a traversal. A missing Book or chapter renders an error
 that names `books/index.json` or `book.json`.
 
+**A load that may work a moment later says so and offers Try again.** A
+`LoadError` with `retry` (the network, a 5xx, a 408 or 429, a Book module whose
+import failed to fetch) makes `errorBlock` show one plain sentence and a reload
+instead of the file name; the console still logs the file. When a file in the
+app's own module graph fails, no module runs at all, so the inline boot guard
+at the foot of `index.html` draws the same block from the module script's
+`error` event. It carries its own copy of `loadFailed`, `loadRetry` and
+`tryAgain`: change them in both places. Until 2026-11-14 one 503 on
+`tools/validate-book.mjs` left the page on "Loading" for good.
+
 **`itemId` is stored progress. Give items an `id`.** `itemIdOf` falls back
 through `itemIdPrefix` + `item.id`, `itemIdField`, the type's identity field,
 and finally exercise id plus position, which moves when the data file is edited

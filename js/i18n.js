@@ -119,6 +119,13 @@ const UI = {
     es: 'Este marco no guarda el progreso. Abre Rappel para conservarlo.',
   },
   loadFailed: { en: 'That did not load', es: 'Eso no se cargó' },
+  // The boot guard in index.html carries its own copy of loadFailed, loadRetry
+  // and tryAgain, because it runs when this module never arrived.
+  loadRetry: {
+    en: 'Part of the page did not arrive. Try again in a moment.',
+    es: 'Una parte de la página no llegó. Inténtalo de nuevo en un momento.',
+  },
+  tryAgain: { en: 'Try again', es: 'Reintentar' },
   due: { en: 'due', es: 'pendientes' },
   fresh: { en: 'new', es: 'nuevas' },
   total: { en: 'total', es: 'en total' },

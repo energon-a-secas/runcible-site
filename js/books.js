@@ -20,12 +20,17 @@ export const CATALOG_SRC = 'books/index.json';
 const dataCache = new Map();     // absolute url -> parsed json
 const chapterCache = new Map();  // bookId/chapterId -> chapter document
 
-/** A load failure that names the file, so the console says which one. */
+/**
+ * A load failure that names the file, so the console says which one. `retry`
+ * marks a request that may work a moment later (the network, a 5xx, a rate
+ * limit): the page then offers Try again instead of naming a file.
+ */
 export class LoadError extends Error {
-  constructor(message, file) {
+  constructor(message, file, { retry = false } = {}) {
     super(file ? `${message} (${file})` : message);
     this.name = 'LoadError';
     this.file = file || null;
+    this.retry = retry;
   }
 }
 
@@ -34,9 +39,12 @@ async function fetchJson(url) {
   try {
     res = await fetch(url, { credentials: 'omit' });
   } catch (e) {
-    throw new LoadError(`could not be fetched: ${e.message}`, url);
+    throw new LoadError(`could not be fetched: ${e.message}`, url, { retry: true });
   }
-  if (!res.ok) throw new LoadError(`fetch failed with ${res.status}`, url);
+  if (!res.ok) {
+    const retry = res.status >= 500 || res.status === 408 || res.status === 429;
+    throw new LoadError(`fetch failed with ${res.status}`, url, { retry });
+  }
   try {
     return await res.json();
   } catch (e) {
@@ -300,7 +308,9 @@ export async function loadModules(book) {
     try {
       ns = await import(url);
     } catch (e) {
-      throw new LoadError(`module could not be imported: ${e.message}`, book.dir + mod.path);
+      // A fetch that failed rejects with a TypeError; a module that does not
+      // parse is a SyntaxError, which a second try will not fix.
+      throw new LoadError(`module could not be imported: ${e.message}`, book.dir + mod.path, { retry: e instanceof TypeError });
     }
     try {
       engine().registerBookModule({

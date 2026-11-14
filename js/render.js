@@ -69,7 +69,7 @@ export async function render() {
     nodes = await (VIEWS[route.name] || VIEWS.today)(route.params);
   } catch (e) {
     console.error('[runcible]', e);
-    nodes = [errorBlock(e.message, e.file || null)];
+    nodes = [errorBlock(e.message, e.file || null, !!e.retry)];
   }
   if (mine !== token) return;   // a newer render already started
 

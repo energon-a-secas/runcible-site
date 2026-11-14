@@ -156,6 +156,51 @@
     </div>
   </footer>
 
+  <!-- Boot guard. The app is one module graph: when any file in it fails to
+       arrive (one 503 from Pages was enough), the module script fires error,
+       nothing else runs, and #view used to say "Loading" for good. This draws
+       errorBlock's retry state (js/render-shared.js) in its place, with the
+       same words as js/i18n.js in the saved language, because i18n.js is one of
+       the files that did not run. Inline, so it cannot fail to arrive itself. -->
+  <script>
+  (function () {
+    var COPY = {
+      en: { title: 'That did not load', lead: 'Part of the page did not arrive. Try again in a moment.', retry: 'Try again' },
+      es: { title: 'Eso no se cargó', lead: 'Una parte de la página no llegó. Inténtalo de nuevo en un momento.', retry: 'Reintentar' }
+    };
+    function savedLang() {
+      try {
+        var raw = JSON.parse(localStorage.getItem('runcible:prefs:v1'));
+        var prefs = raw && raw.__v ? raw.data : raw;
+        if (prefs && COPY[prefs.lang]) return prefs.lang;
+      } catch (e) {}
+      return 'en';
+    }
+    function el(tag, cls, text) {
+      var node = document.createElement(tag);
+      node.className = cls;
+      node.textContent = text;
+      return node;
+    }
+    window.addEventListener('error', function (e) {
+      var script = e.target;
+      if (!script || script.tagName !== 'SCRIPT' || script.type !== 'module') return;
+      var view = document.getElementById('view');
+      if (!view || !view.querySelector('.rn-loading')) return;
+      var lang = savedLang();
+      var copy = COPY[lang];
+      var retry = el('button', 'btn btn--primary', copy.retry);
+      retry.type = 'button';
+      retry.addEventListener('click', function () { location.reload(); });
+      var box = el('section', 'rn-error', '');
+      box.lang = lang;
+      box.setAttribute('role', 'alert');
+      box.append(el('h2', 'rn-title', copy.title), el('p', 'rn-lead', copy.lead), retry);
+      view.replaceChildren(box);
+      view.removeAttribute('aria-busy');
+    }, true);
+  })();
+  </script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
