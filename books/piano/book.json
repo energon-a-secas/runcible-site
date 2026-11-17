@@ -4,8 +4,8 @@
   "version": "2026-09-08",
   "title": { "en": "Piano", "es": "Piano" },
   "tagline": {
-    "en": "The same ladder, in a subject the shell has never heard of",
-    "es": "La misma escalera, en un tema que el armazón no conoce"
+    "en": "From finding middle C to playing a short piece off the staff",
+    "es": "Desde encontrar el do central hasta tocar una pieza corta leyendo el pentagrama"
   },
   "glyph": "♪",
   "lang": { "content": "en", "ui": ["en", "es"] },
