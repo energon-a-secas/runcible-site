@@ -24,6 +24,9 @@ const VIEW_ID = 'view';
 let token = 0;      // guards against a slow view painting over a new one
 let lastKey = '';   // the route the last paint drew, so a repaint does not re-animate
 
+const WAIT_MS = 250; // a load quicker than this shows no loading line, which would only flicker
+const routeKey = (route) => `${route.name}:${JSON.stringify(route.params || {})}`;
+
 function view() { return document.getElementById(VIEW_ID); }
 
 const VIEWS = {
@@ -64,6 +67,16 @@ export async function render() {
   root.setAttribute('aria-busy', 'true');
 
   const route = state.route || { name: 'today', params: {} };
+  // The address changes at once but a Book can take seconds to arrive on a slow
+  // connection. Past a moment the old page gives way to a labelled wait, so a
+  // press on the shelf never looks ignored. A repaint of the same page keeps it.
+  const wait = routeKey(route) === lastKey ? 0 : setTimeout(() => {
+    if (mine !== token) return;
+    clear(root);
+    root.appendChild(h('p', { class: 'rn-loading', role: 'status' }, ui('loading')));
+    lastKey = '';
+    window.scrollTo(0, 0);
+  }, WAIT_MS);
   let nodes;
   try {
     nodes = await (VIEWS[route.name] || VIEWS.today)(route.params);
@@ -71,11 +84,12 @@ export async function render() {
     console.error('[runcible]', e);
     nodes = [errorBlock(e.message, e.file || null, !!e.retry)];
   }
+  clearTimeout(wait);
   if (mine !== token) return;   // a newer render already started
 
   // Turning a page is worth 180ms; answering a question and repainting the same
   // page is not, so the entry motion is armed only when the route changed.
-  const key = `${route.name}:${JSON.stringify(route.params || {})}`;
+  const key = routeKey(route);
   const turned = key !== lastKey;
   root.classList.toggle('rn-enter', turned);
   lastKey = key;
